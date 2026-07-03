@@ -14,7 +14,7 @@ public class PromptController {
     }
 
     @GetMapping("/api/summary")
-    public String summary(@RequestParam String text, @RequestParam String audience) {
+    public String summary(@RequestParam String text, @RequestParam(defaultValue = "상담 팀장") String audience) {
         return promptService.summarize(text, audience);
     }
 
