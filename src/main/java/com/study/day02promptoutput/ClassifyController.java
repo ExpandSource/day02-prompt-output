@@ -1,5 +1,6 @@
 package com.study.day02promptoutput;
 
+import com.study.day02promptoutput.dto.InquiryResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,4 +25,14 @@ public class ClassifyController {
     public String classifyJson(@RequestParam String text) {
         return classifyService.classifyJson(text);
     }
+
+    @GetMapping("/api/classify/object")
+    public InquiryResult classifyObject(@RequestParam String text) {
+        return classifyService.classifyObject(text);
+    }
 }
+
+
+
+
+

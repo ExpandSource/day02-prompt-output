@@ -1,5 +1,6 @@
 package com.study.day02promptoutput;
 
+import com.study.day02promptoutput.dto.InquiryResult;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
@@ -45,6 +46,15 @@ public class ClassifyService {
                     ).param("text", text)
                 ).call().content();
 
+    }
+
+
+    public InquiryResult classifyObject(String text) {
+        return chatClient.prompt()
+                .user(u -> u.text(CLASSIFY_TEMPLATE)
+                        .param("text", text))
+                        .call()
+                .entity(InquiryResult.class);
     }
 }
 
