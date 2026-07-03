@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spring AI Playroom</title>
+    <meta name="description" content="Spring AI prompt engineering and structured output testing interface.">
+    <!-- Google Fonts: Plus Jakarta Sans & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- CSS stylesheet -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="logo-icon">
+                    <i data-lucide="sparkles" class="pulse-icon"></i>
+                </div>
+                <div>
+                    <h1>Spring AI</h1>
+                    <span class="subtitle">Playroom v1.0</span>
+                </div>
+            </div>
+            
+            <nav class="nav-menu">
+                <button class="nav-item active" id="tab-summary-btn">
+                    <i data-lucide="file-text"></i>
+                    <span>문의 요약 (Prompt)</span>
+                </button>
+                <button class="nav-item" id="tab-classify-btn">
+                    <i data-lucide="layers"></i>
+                    <span>문의 분류 (Structured)</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="api-status">
+                    <span class="status-indicator online" id="server-status-dot"></span>
+                    <span id="server-status-text">서버 연결 확인 중...</span>
+                </div>
+                <div class="info-tag">Day 02: Prompt & Output</div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="content-header">
+                <div class="header-title">
+                    <h2 id="current-tab-title">고객 문의 요약 테스트</h2>
+                    <p id="current-tab-desc">PromptTemplate을 사용하여 고객 문의를 타겟 오디언스에 맞게 자동으로 요약합니다.</p>
+                </div>
+                <div class="quick-profile">
+                    <i data-lucide="bot"></i>
+                    <span>gemini-3.1-flash-lite</span>
+                </div>
+            </header>
+
+            <!-- Tab 1: Summary -->
+            <section class="tab-content active" id="tab-summary">
+                <div class="playground-layout">
+                    <!-- Left: Input Form -->
+                    <div class="card input-card">
+                        <div class="card-header">
+                            <h3><i data-lucide="edit-3"></i> 입력 데이터 설정</h3>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>자주 쓰이는 예시 템플릿</label>
+                            <div class="template-chips">
+                                <button class="chip" onclick="loadTemplate('shipping', 'summary')">배송 지연 문의</button>
+                                <button class="chip" onclick="loadTemplate('refund', 'summary')">단순변심 환불</button>
+                                <button class="chip" onclick="loadTemplate('defect', 'summary')">상품 불량/교환</button>
+                                <button class="chip" onclick="loadTemplate('account', 'summary')">로그인 오류</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="summary-text">고객 문의 내용 <span class="required">*</span></label>
+                            <textarea id="summary-text" placeholder="요약할 고객의 문의 내용을 입력하세요..." rows="8"></textarea>
+                            <div class="char-counter"><span id="summary-text-count">0</span>자 입력됨</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>요약 대상 (Audience) <span class="required">*</span></label>
+                            <div class="audience-options" id="audience-chips">
+                                <button class="chip active-chip" data-value="상담 팀장">상담 팀장</button>
+                                <button class="chip" data-value="마케팅 팀">마케팅 팀</button>
+                                <button class="chip" data-value="개발 팀">개발 팀</button>
+                                <button class="chip" data-value="임원진">임원진</button>
+                                <button class="chip" data-value="custom" id="custom-audience-chip">직접 입력</button>
+                            </div>
+                            <input type="text" id="summary-audience-custom" class="form-control hidden" placeholder="요약본을 받아볼 대상을 입력하세요. (예: 배송 담당자)">
+                        </div>
+
+                        <button class="btn btn-primary" id="btn-run-summary">
+                            <i data-lucide="play"></i> 요약본 생성하기
+                        </button>
+                    </div>
+
+                    <!-- Right: AI Result -->
+                    <div class="card result-card glassmorphic">
+                        <div class="card-header">
+                            <h3><i data-lucide="terminal"></i> AI 실행 결과</h3>
+                            <button class="btn btn-text btn-copy hidden" id="btn-copy-summary" title="복사하기">
+                                <i data-lucide="copy"></i> 복사
+                            </button>
+                        </div>
+                        
+                        <div class="result-placeholder" id="summary-placeholder">
+                            <i data-lucide="messages-square" class="placeholder-icon"></i>
+                            <p>왼쪽에서 문의 내용과 대상을 입력하고<br><strong>'요약본 생성하기'</strong> 버튼을 클릭하세요.</p>
+                        </div>
+
+                        <div class="result-loader hidden" id="summary-loader">
+                            <div class="spinner"></div>
+                            <p>Spring AI 및 Gemini 모델을 통해 요약 중입니다...</p>
+                        </div>
+
+                        <div class="result-display-wrapper hidden" id="summary-result-wrapper">
+                            <div class="meta-info">
+                                <span class="badge badge-indigo" id="summary-result-audience">상담 팀장 기준</span>
+                                <span class="timestamp" id="summary-result-time">방금 전</span>
+                            </div>
+                            <div class="result-content-box" id="summary-result-content">
+                                <!-- AI result loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab 2: Classification (Structured Output) -->
+            <section class="tab-content" id="tab-classify">
+                <div class="classify-layout-container">
+                    <!-- Top: Input and Controller -->
+                    <div class="card input-card w-full">
+                        <div class="card-header flex-row">
+                            <div>
+                                <h3><i data-lucide="edit-3"></i> 고객 문의 내용 입력</h3>
+                                <p class="card-subtitle">입력된 글을 토대로 각기 다른 API 엔드포인트의 구조화 출력 결과를 비교해보세요.</p>
+                            </div>
+                            <button class="btn btn-primary" id="btn-run-classify-all">
+                                <i data-lucide="zap"></i> 모든 엔드포인트 동시 실행
+                            </button>
+                        </div>
+
+                        <div class="playground-layout-split">
+                            <div class="form-group flex-1">
+                                <textarea id="classify-text" placeholder="분류할 고객의 문의 내용을 입력하세요..." rows="4"></textarea>
+                                <div class="char-counter"><span id="classify-text-count">0</span>자 입력됨</div>
+                            </div>
+                            <div class="template-selector-box">
+                                <label>예시 선택</label>
+                                <div class="template-chips column-layout">
+                                    <button class="chip" onclick="loadTemplate('shipping', 'classify')">배송: "언제 오나요? 다음 주까지 받아야해요"</button>
+                                    <button class="chip" onclick="loadTemplate('refund', 'classify')">환불: "사이즈 미스로 반품 신청하고 싶습니다"</button>
+                                    <button class="chip" onclick="loadTemplate('defect', 'classify')">상품: "액정이 깨진 채로 배송이 왔어요"</button>
+                                    <button class="chip" onclick="loadTemplate('account', 'classify')">계정: "비밀번호 찾기 메일이 발송되지 않습니다"</button>
+                                    <button class="chip" onclick="loadTemplate('other', 'classify')">기타: "서비스가 참 마음에 듭니다. 번창하세요"</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom: 3-Way Comparative Columns -->
+                    <div class="comparison-grid">
+                        <!-- Column 1: Raw String Classification -->
+                        <div class="card result-card flex-col comparison-card" id="card-classify-raw">
+                            <div class="card-header">
+                                <div>
+                                    <span class="endpoint-badge badge-gray">GET</span>
+                                    <code class="endpoint-path">/api/classify</code>
+                                </div>
+                                <button class="btn-run-single" id="btn-run-classify-raw" title="이 엔드포인트만 실행">
+                                    <i data-lucide="play-circle"></i>
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div class="card-info">
+                                    <h4>텍스트 출력 (Raw String)</h4>
+                                    <p>프롬프트 템플릿의 지시문 조건대로 모델이 응답한 일반 텍스트 결과입니다.</p>
+                                </div>
+                                <div class="loader-container hidden" id="loader-classify-raw">
+                                    <div class="spinner"></div>
+                                </div>
+                                <div class="placeholder-container" id="placeholder-classify-raw">
+                                    <i data-lucide="hash"></i>
+                                    <p>대기 중</p>
+                                </div>
+                                <div class="content-container hidden" id="content-classify-raw">
+                                    <pre class="raw-text-box"></pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Column 2: JSON Response String -->
+                        <div class="card result-card flex-col comparison-card" id="card-classify-json">
+                            <div class="card-header">
+                                <div>
+                                    <span class="endpoint-badge badge-gray">GET</span>
+                                    <code class="endpoint-path">/api/classify/json</code>
+                                </div>
+                                <button class="btn-run-single" id="btn-run-classify-json" title="이 엔드포인트만 실행">
+                                    <i data-lucide="play-circle"></i>
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div class="card-info">
+                                    <h4>JSON 텍스트 출력 (JSON Text)</h4>
+                                    <p>지시문에 JSON 형태의 응답을 요구하여 받아낸 String 형식의 JSON 데이터입니다.</p>
+                                </div>
+                                <div class="loader-container hidden" id="loader-classify-json">
+                                    <div class="spinner"></div>
+                                </div>
+                                <div class="placeholder-container" id="placeholder-classify-json">
+                                    <i data-lucide="braces"></i>
+                                    <p>대기 중</p>
+                                </div>
+                                <div class="content-container hidden" id="content-classify-json">
+                                    <pre class="json-code-box"><code id="code-classify-json"></code></pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Column 3: Structured Object -->
+                        <div class="card result-card flex-col comparison-card" id="card-classify-object">
+                            <div class="card-header">
+                                <div>
+                                    <span class="endpoint-badge badge-blue">GET</span>
+                                    <code class="endpoint-path">/api/classify/object</code>
+                                </div>
+                                <button class="btn-run-single" id="btn-run-classify-object" title="이 엔드포인트만 실행">
+                                    <i data-lucide="play-circle"></i>
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div class="card-info">
+                                    <h4>구조화 객체 매핑 (Java Object DTO)</h4>
+                                    <p>Spring AI의 <code>entity(...)</code> 메소드를 활용해 Java Record로 역직렬화된 JSON 객체입니다.</p>
+                                </div>
+                                <div class="loader-container hidden" id="loader-classify-object">
+                                    <div class="spinner"></div>
+                                </div>
+                                <div class="placeholder-container" id="placeholder-classify-object">
+                                    <i data-lucide="code-2"></i>
+                                    <p>대기 중</p>
+                                </div>
+                                <div class="content-container hidden" id="content-classify-object">
+                                    <!-- Beautiful Structured View -->
+                                    <div class="structured-view">
+                                        <div class="structured-field">
+                                            <span class="field-label">문의 카테고리 (Category)</span>
+                                            <span class="field-value-badge" id="obj-val-category">배송</span>
+                                        </div>
+                                        <div class="structured-field">
+                                            <span class="field-label">우선순위 (Priority)</span>
+                                            <span class="field-value-priority" id="obj-val-priority">HIGH</span>
+                                        </div>
+                                        <div class="structured-field">
+                                            <span class="field-label">분류 이유 (Reason)</span>
+                                            <p class="field-value-text" id="obj-val-reason">...</p>
+                                        </div>
+                                    </div>
+                                    <div class="accordion">
+                                        <button class="accordion-trigger" onclick="toggleAccordion('object-raw-json')">
+                                            <span>실제 API 응답 데이터 (JSON)</span>
+                                            <i data-lucide="chevron-down"></i>
+                                        </button>
+                                        <div class="accordion-content hidden" id="object-raw-json">
+                                            <pre class="json-code-box"><code id="code-classify-object-raw"></code></pre>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden">
+        <div id="toast-icon-wrapper"><i data-lucide="info"></i></div>
+        <span id="toast-message">알림 메시지</span>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
